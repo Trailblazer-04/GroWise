@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import {
   ArrowRight, Sparkles, Bot, BarChart3, WalletCards,
   Target, TrendingUp, Zap, ChevronRight, Search, Send,
-  Receipt, PiggyBank, RefreshCw, Menu, X
+  Receipt, PiggyBank, RefreshCw, Menu, X, Moon, Sun
 } from "lucide-react";
 
 const SLIDES = [
@@ -331,7 +331,7 @@ function AnimatedPreview({ activeSlide, onDotClick }) {
   );
 }
 
-function Navbar({ onLogin, onRegister, activeSlide, onNavFeature }) {
+function Navbar({ onLogin, onRegister, activeSlide, onNavFeature, darkMode, toggleDarkMode }) {
   const [scrolled, setScrolled] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
 
@@ -370,6 +370,9 @@ function Navbar({ onLogin, onRegister, activeSlide, onNavFeature }) {
       </div>
 
       <div className="hidden lg:flex items-center gap-2 shrink-0">
+        <button onClick={toggleDarkMode} title={darkMode ? "Switch to light mode" : "Switch to dark mode"} className="flex h-10 w-10 items-center justify-center rounded-full border border-black/10 bg-[#F7F8F4] text-[#18191A] transition hover:bg-[#EAF3DE]">
+          {darkMode ? <Sun size={18} /> : <Moon size={18} />}
+        </button>
         <button onClick={onLogin} className="text-sm font-medium px-4 py-2 rounded-full border border-black/12 bg-transparent text-[#18191A] cursor-pointer hover:bg-black/5 transition">
           Sign in
         </button>
@@ -403,6 +406,9 @@ function Navbar({ onLogin, onRegister, activeSlide, onNavFeature }) {
           </div>
           <hr className="border-none border-t border-black/[0.08] my-1" />
           <div className="flex gap-2.5">
+            <button onClick={toggleDarkMode} className="flex h-11 w-11 items-center justify-center rounded-xl border border-black/10 bg-[#F7F8F4] text-[#18191A] transition hover:bg-[#EAF3DE]">
+              {darkMode ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
             <button onClick={() => { onLogin(); setIsOpen(false); }} className="flex-1 text-sm font-medium p-3 rounded-xl border border-black/12 bg-white cursor-pointer">
               Sign In
             </button>
@@ -418,6 +424,10 @@ function Navbar({ onLogin, onRegister, activeSlide, onNavFeature }) {
 
 export default function LandingPage({ onLogin, onRegister, showAuthModal }) {
   const [activeSlide, setActiveSlide] = useState(0);
+  const [darkMode, setDarkMode] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.localStorage.getItem("growise.dark") === "1";
+  });
   const timerRef = useRef(null);
 
   const startTimer = useCallback(() => {
@@ -429,9 +439,29 @@ export default function LandingPage({ onLogin, onRegister, showAuthModal }) {
   }, []);
 
   useEffect(() => {
+    const savedDark = typeof window !== "undefined" ? window.localStorage.getItem("growise.dark") === "1" : false;
+    setDarkMode(savedDark);
+    if (typeof document !== "undefined") {
+      if (savedDark) document.documentElement.classList.add("dark-theme");
+      else document.documentElement.classList.remove("dark-theme");
+    }
     startTimer();
     return () => clearInterval(timerRef.current);
   }, [startTimer]);
+
+  const toggleDarkMode = useCallback(() => {
+    setDarkMode((prev) => {
+      const next = !prev;
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem("growise.dark", next ? "1" : "0");
+      }
+      if (typeof document !== "undefined") {
+        if (next) document.documentElement.classList.add("dark-theme");
+        else document.documentElement.classList.remove("dark-theme");
+      }
+      return next;
+    });
+  }, []);
 
   const goTo = useCallback((n) => {
     setActiveSlide(n);
@@ -446,6 +476,8 @@ export default function LandingPage({ onLogin, onRegister, showAuthModal }) {
         onRegister={onRegister}
         activeSlide={activeSlide}
         onNavFeature={goTo}
+        darkMode={darkMode}
+        toggleDarkMode={toggleDarkMode}
       />
 
       <section className="grid grid-cols-1 lg:grid-cols-[1.2fr_0.8fr] gap-9 lg:gap-12 px-5 sm:px-8 md:px-10 py-8 lg:py-16 items-center max-w-[1140px] mx-auto">
