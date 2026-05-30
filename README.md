@@ -54,6 +54,12 @@ GroWise helps users track expenses, manage budgets, monitor savings goals, analy
 - Uses a protected Next.js server API route
 - Powered by Mistral AI
 
+### 🆕 What's New (Recent updates)
+- **Persistent Dark Mode:** theme preference is saved across sessions (localStorage).
+- **Reliable PDF Export:** export now opens a printable preview via a blob URL to avoid blank tabs/pop-up problems.
+- **Smarter Agent (Finance-only):** the AI assistant handles finance-related questions and creation intents. It now asks follow-up questions when details are missing (e.g., amount, category) to complete actions like creating transactions, recurring items, savings goals, or categories.
+- **Notifications:** new `Notifications` route with reminders for recurring payments due within 3 days. Includes a small unread dot on the Notifications icon and a "Clear all" control to mark notifications as seen.
+
 ### 🔐 Authentication & Cloud Persistence
 - JWT Authentication
 - Google OAuth login

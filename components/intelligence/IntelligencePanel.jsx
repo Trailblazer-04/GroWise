@@ -19,7 +19,7 @@ function Card({ children, className = "" }) {
 function CardHeader({ icon: Icon, title }) {
   return (
     <div className="flex items-center gap-2 px-4 py-3 border-b border-black/[0.08] text-xs font-bold text-[#18191A]">
-      {Icon && <Icon size={14} className="text-[#3B6D11]" />}
+      {Icon && <Icon size={14} className="text-growise-green" />}
       {title}
     </div>
   );
@@ -27,7 +27,7 @@ function CardHeader({ icon: Icon, title }) {
 
 function Stat({ label, value, tone = "green", icon: Icon }) {
   const toneMap = {
-    green: { bg: "bg-[#EAF3DE]", text: "text-[#3B6D11]" },
+    green: { bg: "bg-[#EAF3DE]", text: "text-growise-green" },
     amber: { bg: "bg-[#FAEEDA]", text: "text-[#BA7517]" },
     red: { bg: "bg-[#FCEBEB]", text: "text-[#A32D2D]" },
   };
@@ -49,7 +49,7 @@ function Stat({ label, value, tone = "green", icon: Icon }) {
 function priorityColor(priority) {
   if (priority === "high") return { text: "text-[#A32D2D]", bg: "bg-[#FCEBEB]" };
   if (priority === "medium") return { text: "text-[#BA7517]", bg: "bg-[#FAEEDA]" };
-  return { text: "text-[#3B6D11]", bg: "bg-[#EAF3DE]" };
+  return { text: "text-growise-green", bg: "bg-[#EAF3DE]" };
 }
 
 export function InsightsPanel({ intelligence, loading, onRefresh }) {
@@ -67,7 +67,7 @@ export function InsightsPanel({ intelligence, loading, onRefresh }) {
         <button
           onClick={onRefresh}
           disabled={loading}
-          className="p-1.5 text-[#3B6D11] hover:bg-black/[0.04] rounded-full transition-colors disabled:opacity-50"
+          className="p-1.5 text-growise-green hover:bg-black/[0.04] rounded-full transition-colors disabled:opacity-50"
           title="Scan activity"
         >
           <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
@@ -93,7 +93,7 @@ export function InsightsPanel({ intelligence, loading, onRefresh }) {
         <div className="bg-[#FAEEDA] border border-[#BA7517]/20 rounded-xl p-3.5 flex gap-2.5 items-start text-xs text-[#BA7517]">
           <HelpCircle size={16} className="shrink-0 mt-0.5" />
           <p className="leading-relaxed">
-            <strong className="font-bold">Tentative Projections:</strong> Forecast is influenced by atypical spending spikes (e.g., Electronics) and may fluctuate until standard billing histories stabilize.
+            <strong className="font-bold">Tentative Projections:</strong> Forecast is influenced by atypical spending spikes and may fluctuate until standard billing histories stabilize.
           </p>
         </div>
       )}
@@ -120,7 +120,7 @@ export function InsightsPanel({ intelligence, loading, onRefresh }) {
             })
           ) : (
             <div className="py-8 px-4 text-center space-y-1.5">
-              <CheckCircle2 size={22} className="text-[#3B6D11] mx-auto opacity-80" />
+              <CheckCircle2 size={22} className="text-growise-green mx-auto opacity-80" />
               <h4 className="text-xs font-bold text-[#18191A]">No Action Required</h4>
               <p className="text-[11px] text-[#9A9B94] max-w-xs mx-auto">Your basic outgoings line up closely with your baseline spending pattern.</p>
             </div>

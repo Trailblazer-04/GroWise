@@ -1,4 +1,4 @@
-import { CalendarClock, LayoutDashboard, Lightbulb, PiggyBank, Target, Tags, WalletCards } from "lucide-react";
+import { CalendarClock, LayoutDashboard, Lightbulb, PiggyBank, Target, Tags, WalletCards, Bell } from "lucide-react";
 
 export const money = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -15,7 +15,8 @@ export const tabs = [
   { id: "budgets", label: "Budgets", icon: Target },
   { id: "savings", label: "Savings", icon: PiggyBank },
   { id: "recurring", label: "Recurring", icon: CalendarClock },
-  { id: "categories", label: "Categories", icon: Tags }
+  { id: "categories", label: "Categories", icon: Tags },
+  { id: "notifications", label: "Notifications", icon: Bell }
 ];
 
 export const defaultAgentLog = [

@@ -5,10 +5,26 @@ export async function POST(request) {
     return Response.json({ error: "Question is required." }, { status: 400 });
   }
 
+  const isFinanceQuestion = (text) => {
+    if (!text) return false;
+    const q = text.toLowerCase();
+    const keywords = [
+      "budget", "transaction", "transactions", "expense", "expenses", "income", "salary",
+      "saving", "savings", "recurring", "recurrence", "subscription", "bill", "bills",
+      "category", "categories", "report", "insight", "balance", "net", "cashflow", "cash flow",
+      "spend", "spent", "pay", "payment", "payments", "invoice", "budgeting", "invest", "investment"
+    ];
+    return keywords.some(k => q.includes(k));
+  };
+
+  if (!isFinanceQuestion(question)) {
+    return Response.json({ answer: "I'm GroWise — a personal finance assistant. I can only answer finance-related questions (transactions, budgets, savings, recurring payments, categories, reports). Please ask a finance question." });
+  }
+
   if (!process.env.MISTRAL_API_KEY) {
     return Response.json({
       answer:
-        "AI mode is ready, but MISTRAL_API_KEY is not configured yet. Based on your dashboard, compare this month against last month, reduce the largest expense category first, keep recurring payments below predictable income, and move surplus into the highest-priority savings goal."
+        "AI mode is ready, but MISTRAL_API_KEY is not configured yet. Ask finance questions like: Compare this month with last month, suggest budgets, create a transaction, or review recurring payments."
     });
   }
 

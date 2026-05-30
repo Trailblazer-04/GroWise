@@ -6,9 +6,9 @@ import { money } from "../../constants/finance";
 import { categoryColor, categoryName } from "../../lib/finance/utils";
 
 const inputClass =
-  "min-h-11 w-full rounded-[10px] border border-black/10 bg-[#F7F8F4] px-3 py-2 text-[13px] text-[#18191A] outline-none transition focus:border-[#3B6D11]/60 focus:ring-2 focus:ring-[#3B6D11]/10";
+  "min-h-11 w-full rounded-[10px] border border-black/10 bg-[#F7F8F4] px-3 py-2 text-[13px] text-[#18191A] outline-none transition focus:border-growise-green/60 focus:ring-2 focus:ring-growise-green/10";
 const selectClass = 
-  "min-h-11 w-full rounded-[10px] border border-black/10 bg-[#F7F8F4] px-3 py-2 text-[13px] text-[#18191A] outline-none transition focus:border-[#3B6D11]/60 focus:ring-2 focus:ring-[#3B6D11]/10 cursor-pointer appearance-none bg-[url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2352534E%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E')] bg-[length:10px_auto] bg-[right_14px_center] bg-no-repeat pr-10";
+  "min-h-11 w-full rounded-[10px] border border-black/10 bg-[#F7F8F4] px-3 py-2 text-[13px] text-[#18191A] outline-none transition focus:border-growise-green/60 focus:ring-2 focus:ring-growise-green/10 cursor-pointer appearance-none bg-[url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2352534E%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E')] bg-[length:10px_auto] bg-[right_14px_center] bg-no-repeat pr-10";
 const labelClass = "grid gap-1 text-[11px] font-medium text-[#52534E]";
 
 const ITEMS_PER_PAGE = 6;
@@ -66,7 +66,7 @@ function EditRow({ item, categories, onSave, onCancel }) {
       <div className="flex gap-2 shrink-0 ml-auto md:ml-0">
         <button 
           onClick={() => onSave(draft)} 
-          className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#3B6D11] text-white transition hover:bg-[#325c0e] active:scale-95"
+          className="flex h-11 w-11 items-center justify-center rounded-xl bg-growise-green text-white transition hover:bg-[#325c0e] active:scale-95"
         >
           <Check size={16} />
         </button>
@@ -249,7 +249,7 @@ export function TransactionsPanel({
 
             <button 
               type="submit" 
-              className="mt-1 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#3B6D11] px-4 text-[13px] font-semibold text-white transition-all hover:bg-[#325c0e] active:scale-[0.99]"
+              className="mt-1 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-growise-green px-4 text-[13px] font-semibold text-white transition-all hover:bg-[#325c0e] active:scale-[0.99]"
             >
               <Plus size={15} /> Add transaction
             </button>
@@ -265,11 +265,11 @@ export function TransactionsPanel({
               <button
                 type="button"
                 onClick={() => exportPdf?.({ title: "GroWise Transaction Analysis", rangeLabel: "Filtered transaction range", from: fromDate, to: toDate })}
-                className="inline-flex min-h-9 items-center gap-2 rounded-full border border-black/10 bg-[#F7F8F4] px-3 text-xs font-bold text-[#52534E] transition hover:bg-[#EAF3DE] hover:text-[#3B6D11] w-full sm:w-auto justify-center"
+                className="inline-flex min-h-9 items-center gap-2 rounded-full border border-black/10 bg-[#F7F8F4] px-3 text-xs font-bold text-[#52534E] transition hover:bg-[#EAF3DE] hover:text-growise-green w-full sm:w-auto justify-center"
               >
                 <Download size={13} /> Export PDF
               </button>
-              <div className="flex items-center gap-2 rounded-full border border-black/10 bg-[#F7F8F4] px-3.5 py-1.5 focus-within:border-[#3B6D11]/40 transition w-full sm:w-auto">
+              <div className="flex items-center gap-2 rounded-full border border-black/10 bg-[#F7F8F4] px-3.5 py-1.5 focus-within:border-growise-green/40 transition w-full sm:w-auto">
                 <Search size={14} className="text-[#9A9B94]" />
                 <input 
                   value={query} 
@@ -281,7 +281,7 @@ export function TransactionsPanel({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-end border-b border-black/5 bg-[#F7F8F4]/40 p-4 gap-3">
+          <div className="flex flex-wrap items-end border-b border-black/5 bg-[#F7F8F4]/20 p-4 gap-3">
             
             <div className="grid gap-1 flex-1 sm:flex-initial">
               <span className="text-[10px] font-bold uppercase tracking-wider text-[#9A9B94]">Show Type</span>
@@ -368,14 +368,14 @@ export function TransactionsPanel({
               groupedTransactions.map(group => {
                 const balanceDiff = group.monthlyIncome - group.monthlyExpenses;
                 const isNetPositive = balanceDiff > 0;
-                const displayTotal = isNetPositive ? balanceDiff : group.monthlyExpenses;
+                const displayTotal = isNetPositive ? balanceDiff : group.monthlyExpenses - group.monthlyIncome;
 
                 return (
                   <div key={group.monthLabel} className="relative">
                     
                     <div className="sticky top-0 z-10 bg-[#F7F8F4] px-4 py-2 border-b border-t border-black/5 text-[11px] font-bold uppercase tracking-wider text-[#52534E] flex items-center justify-between">
                       <span>{group.monthLabel}</span>
-                      <span className={`font-mono text-[11px] ${isNetPositive ? "text-[#3B6D11]" : "text-[#52534E]"}`}>
+                      <span className={`font-mono text-[11px] ${isNetPositive ? "text-[#5ba91a]" : "text-[#52534E]"}`}>
                         {isNetPositive ? "+" : ""}{money.format(displayTotal)}
                       </span>
                     </div>
@@ -409,14 +409,14 @@ export function TransactionsPanel({
                               </div>
                             </div>
 
-                            <div className={`text-sm font-bold shrink-0 px-1 font-mono ${item.type === "income" ? "text-[#3B6D11]" : "text-[#A32D2D]"}`}>
+                            <div className={`text-sm font-bold shrink-0 px-1 font-mono ${item.type === "income" ? "text-[#5ba91a]" : "text-[#c02c2c]"}`}>
                               {item.type === "income" ? "+" : ""}{money.format(item.amount)}
                             </div>
 
                             <div className="flex items-center gap-1.5 pl-1 shrink-0">
                               <button 
                                 onClick={() => setEditId(item.id)} 
-                                className="flex h-8 w-8 items-center justify-center rounded-lg border border-black/5 bg-[#F7F8F4] text-[#9A9B94] transition hover:border-[#3B6D11]/20 hover:bg-[#EAF3DE] hover:text-[#3B6D11]"
+                                className="flex h-8 w-8 items-center justify-center rounded-lg border border-black/5 bg-[#F7F8F4] text-[#9A9B94] transition hover:border-growise-green/20 hover:bg-[#EAF3DE] hover:text-growise-green"
                               >
                                 <Pencil size={13} />
                               </button>

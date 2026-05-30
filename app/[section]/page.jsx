@@ -9,6 +9,7 @@ const sections = new Set([
   "savings",
   "recurring",
   "categories",
+  "notifications",
 ]);
 
 export default async function SectionPage({ params }) {

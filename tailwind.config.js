@@ -8,10 +8,10 @@ module.exports = {
     extend: {
       colors: {
         growise: {
-          green: "#3B6D11",
+          green: "#388E3C",
           greenLight: "#EAF3DE",
           greenBorder: "#C0DD97",
-          red: "#A32D2D",
+          red: "#C02C2C",
           redLight: "#FCEBEB",
           amber: "#BA7517",
           amberLight: "#FAEEDA",

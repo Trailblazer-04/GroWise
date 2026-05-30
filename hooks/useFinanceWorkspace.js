@@ -38,6 +38,7 @@ export function useFinanceWorkspace(user, notify = () => {}) {
   const [agentText,    setAgentText]    = useState("");
   const [agentLoading, setAgentLoading] = useState(false);
   const [agentLog,     setAgentLog]     = useState(defaultAgentLog);
+  const [pendingAction, setPendingAction] = useState(null);
   const [intelligence, setIntelligence] = useState(null);
   const [intelligenceLoading, setIntelligenceLoading] = useState(false);
 
@@ -311,6 +312,71 @@ export function useFinanceWorkspace(user, notify = () => {}) {
 
   function applyAgentAction(text) {
     const lower = text.toLowerCase(), amount = amountFrom(text);
+    if (pendingAction) {
+      const p = pendingAction;
+      const filled = { ...(p.draft || {}) };
+      if (p.missing.includes("amount")) {
+        const a = amountFrom(text);
+        if (a) {
+          filled.amount = a;
+          p.missing = p.missing.filter(m => m !== "amount");
+        }
+      }
+      if (p.missing.includes("category")) {
+        const c = findCategory(categories, text, p.type === "income" ? "income" : "expense");
+        if (c) {
+          filled.category = c;
+          p.missing = p.missing.filter(m => m !== "category");
+        }
+      }
+      if (p.missing.includes("name")) {
+        const name = text.match(/[A-Za-z ]{2,}/)?.[0]?.trim();
+        if (name) {
+          filled.name = name;
+          p.missing = p.missing.filter(m => m !== "name");
+        }
+      }
+
+      if (p.missing.length === 0) {
+        if (p.type === "transaction") {
+          const type = p.draft.type || "expense";
+          const category = filled.category || findCategory(categories, text, type);
+          const t = { id: crypto.randomUUID(), title: filled.name || (categoryName(categories, category) + " " + type), amount: Number(filled.amount || 0), type, category, date: today, note: "Added by AI agent" };
+          setTransactions(prev => [t, ...safe(prev)]);
+          notify("Transaction created by agent.");
+          setPendingAction(null);
+          return `Done. Added ${t.title} as ${t.type} for ${money.format(t.amount)}.`;
+        }
+        if (p.type === "recurring") {
+          const type = p.draft.type || "expense";
+          const category = filled.category || findCategory(categories, text, type);
+          const r = { id: crypto.randomUUID(), title: filled.name || "Recurring item", amount: Number(filled.amount || 0), type, category, cadence: p.draft.cadence || "Monthly", nextDate: p.draft.nextDate || today };
+          setRecurring(prev => [r, ...safe(prev)]);
+          notify("Recurring item created by agent.");
+          setPendingAction(null);
+          return `Done. Added ${r.title} as recurring ${r.type} for ${money.format(r.amount)}.`;
+        }
+        if (p.type === "savings") {
+          const g = { id: crypto.randomUUID(), title: filled.name || "New savings goal", target: Number(filled.amount || 0), saved: 0, deadline: p.draft.deadline || "" };
+          setSavings(prev => [g, ...safe(prev)]);
+          notify("Savings goal created by agent.");
+          setPendingAction(null);
+          return `Done. Added "${g.title}" with target ${money.format(g.target)}.`;
+        }
+        if (p.type === "category") {
+          const id = slug(filled.name || p.draft.name || "category");
+          setCategories(prev => [...safe(prev), { id, name: filled.name || p.draft.name, type: p.draft.type || "expense", color: p.draft.color || "#3B6D11" }]);
+          notify("Category created by agent.");
+          setPendingAction(null);
+          return `Done. Created category ${filled.name}.`;
+        }
+      } else {
+        const q = p.missing.includes("amount") && p.missing.includes("category") ? "What amount and category should I use?" : p.missing.includes("amount") ? "What amount should I use?" : "Which category should I use?";
+        setPendingAction({ ...p, draft: filled, missing: p.missing });
+        return q;
+      }
+    }
+
     if (lower.includes("budget")) {
       const category = findCategory(categories, text, "expense");
       const b = { id: crypto.randomUUID(), category, limit: amount || 10000 };
@@ -334,6 +400,40 @@ export function useFinanceWorkspace(user, notify = () => {}) {
       setRecurring(prev => [r, ...safe(prev)]);
       notify("Recurring item created by agent.");
       return `Done. Added ${r.title} as monthly ${type} for ${money.format(r.amount)}.`;
+    }
+    
+    if (/\b(create|add|i want to create|i want to add)\b/.test(lower)) {
+      if (/transaction|expense|income|transaction\b/.test(lower)) {
+        const missing = [];
+        if (!amount) missing.push("amount");
+        const category = findCategory(categories, text, /income/.test(lower) ? "income" : "expense");
+        if (!category) missing.push("category");
+        const draft = { type: /income/.test(lower) ? "income" : "expense" };
+        if (missing.length === 0) {
+        } else {
+          setPendingAction({ type: "transaction", missing, draft: { ...draft, amount, category } });
+          return "Sure — what amount and category should I use for this transaction?";
+        }
+      }
+      if (/recurring|monthly|subscription/.test(lower)) {
+        const missing = [];
+        if (!amount) missing.push("amount");
+        const draft = { type: /(income|salary)/i.test(lower) ? "income" : "expense", cadence: "Monthly" };
+        setPendingAction({ type: "recurring", missing, draft });
+        return "Okay — what's the amount, category, and title for the recurring item?";
+      }
+      if (/saving|savings|goal/.test(lower)) {
+        const missing = [];
+        if (!amount) missing.push("amount");
+        setPendingAction({ type: "savings", missing, draft: {} });
+        return "Got it — what's the goal name and target amount?";
+      }
+      if (/category/.test(lower)) {
+        const name = text.match(/(?:category|called|named)\s+([A-Za-z ]{2,})/)?.[1]?.trim();
+        const missing = name ? [] : ["name"];
+        setPendingAction({ type: "category", missing, draft: { name, type: /income/.test(lower) ? "income" : "expense" } });
+        return missing.length ? "What should the category be called?" : `I'll create the category ${name}. Any color?`;
+      }
     }
     if (amount && /(add|spent|paid|bought|expense|income|earned|received|salary|transaction)/i.test(text)) {
       const type = /(income|earned|received|salary|credit|freelance)/i.test(text) ? "income" : "expense";

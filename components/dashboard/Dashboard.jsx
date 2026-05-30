@@ -32,14 +32,14 @@ function CardHeader({ title }) {
 }
 
 const metaMap = {
-  Income:         { icon: TrendingUp,   bg: "bg-[#EAF3DE]", col: "text-[#3B6D11]" },
+  Income:         { icon: TrendingUp,   bg: "bg-[#EAF3DE]", col: "text-growise-green" },
   Expenses:       { icon: TrendingDown, bg: "bg-[#FCEBEB]", col: "text-[#A32D2D]" },
   Balance:        { icon: Wallet,       bg: "bg-[#E6F1FB]", col: "text-[#185FA5]" },
   "Savings rate": { icon: Percent,      bg: "bg-[#FAEEDA]", col: "text-[#BA7517]" },
 };
 
 function MetricTile({ label, value }) {
-  const meta = metaMap[label] || { icon: Wallet, bg: "bg-[#EAF3DE]", col: "text-[#3B6D11]" };
+  const meta = metaMap[label] || { icon: Wallet, bg: "bg-[#EAF3DE]", col: "text-growise-green" };
   const Icon = meta.icon;
   return (
     <div className="bg-white border border-black/5 rounded-[14px] p-[16px_18px] shadow-[0_1px_3px_rgba(0,0,0,0.06),0_4px_16px_rgba(0,0,0,0.04)] flex items-center gap-3">
@@ -60,7 +60,7 @@ export function Dashboard({ summary, trend, budgetRows, savings, recurring, topT
   return (
     <div className="flex flex-col gap-6 p-4 sm:p-[24px_28px] font-sans text-[#18191A] bg-[#F7F8F4] min-h-screen w-full box-border">
 
-      <section className="bg-[#3B6D11] rounded-[18px] p-[24px_28px] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 shadow-sm">
+      <section className="bg-growise-green rounded-[18px] p-[24px_28px] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 shadow-sm">
         <div>
           <div className="inline-flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-[#C0DD97] bg-white/12 p-[4px_12px] rounded-full mb-2.5 select-none">
             <Sparkles size={12} /> AI-ready overview
@@ -74,7 +74,7 @@ export function Dashboard({ summary, trend, budgetRows, savings, recurring, topT
         </div>
         <button 
           onClick={onAsk} 
-          className="flex items-center gap-2 shrink-0 text-xs sm:text-sm font-medium p-[10px_20px] rounded-full border-none bg-white text-[#3B6D11] cursor-pointer shadow-sm hover:bg-[#f4f7f0] active:scale-[0.98] transition-all focus:outline-none"
+          className="flex items-center gap-2 shrink-0 text-xs sm:text-sm font-medium p-[10px_20px] rounded-full border-none bg-white text-growise-green cursor-pointer shadow-sm hover:bg-[#f4f7f0] active:scale-[0.98] transition-all focus:outline-none"
         >
           <Bot size={16} /> Ask agent
         </button>
@@ -96,7 +96,7 @@ export function Dashboard({ summary, trend, budgetRows, savings, recurring, topT
           </p>
           <button 
             onClick={() => setActiveTab("transactions")} 
-            className="inline-flex items-center gap-1.5 text-xs font-medium p-[9px_20px] rounded-full border-none bg-[#3B6D11] text-white cursor-pointer hover:bg-[#2f570e] active:scale-[0.98] transition-all focus:outline-none"
+            className="inline-flex items-center gap-1.5 text-xs font-medium p-[9px_20px] rounded-full border-none bg-growise-green text-white cursor-pointer hover:bg-[#2f570e] active:scale-[0.98] transition-all focus:outline-none"
           >
             <Plus size={15} /> Add first transaction
           </button>
@@ -120,7 +120,7 @@ export function Dashboard({ summary, trend, budgetRows, savings, recurring, topT
             </div>
             <button
               onClick={() => tab ? setActiveTab(tab) : onAsk()}
-              className="align-self-end self-end flex items-center gap-1 text-[10px] font-medium p-[4px_12px] rounded-full border border-[#C0DD97] bg-[#EAF3DE] text-[#3B6D11] cursor-pointer hover:bg-[#dcedca] transition-all active:scale-[0.97] focus:outline-none"
+              className="align-self-end self-end flex items-center gap-1 text-[10px] font-medium p-[4px_12px] rounded-full border border-[#C0DD97] bg-[#EAF3DE] text-growise-green cursor-pointer hover:bg-[#dcedca] transition-all active:scale-[0.97] focus:outline-none"
             >
               {tab ? "Open" : "Ask"} <ArrowRight size={11} className="mt-0.5" />
             </button>
@@ -178,7 +178,7 @@ export function Dashboard({ summary, trend, budgetRows, savings, recurring, topT
                 </div>
                 <div className="h-1.5 bg-[#F0F1EC] rounded-full overflow-hidden w-full">
                   <div 
-                    className="h-full rounded-full bg-[#3B6D11] transition-all duration-700 ease-out" 
+                    className="h-full rounded-full bg-growise-green transition-all duration-700 ease-out" 
                     style={{ width: `${Math.min(100, (goal.saved / goal.target) * 100).toFixed(1)}%` }} 
                   />
                 </div>
@@ -205,7 +205,7 @@ export function Dashboard({ summary, trend, budgetRows, savings, recurring, topT
                   <div className="text-[11px] font-medium text-[#18191A] truncate">{item.title}</div>
                   <div className="text-[10px] text-[#9A9B94] truncate">{categoryName(categories, item.category)}</div>
                 </div>
-                <div className={`text-xs font-semibold ${item.type === "income" ? "text-[#3B6D11]" : "text-[#A32D2D]"} shrink-0`}>
+                <div className={`text-xs font-semibold ${item.type === "income" ? "text-growise-green" : "text-growise-red"} shrink-0`}>
                   {item.type === "income" ? "+" : "−"}{money.format(item.amount)}
                 </div>
               </div>
@@ -241,13 +241,13 @@ export function Dashboard({ summary, trend, budgetRows, savings, recurring, topT
             {recurring.length ? recurring.slice(0, 4).map(item => (
               <div key={item.id} className="flex items-center gap-2.5 p-[9px_16px] border-b border-black/5 last:border-none">
                 <div className="w-7 h-7 rounded-lg bg-[#EAF3DE] flex items-center justify-center shrink-0">
-                  <CalendarClock size={13} className="text-[#3B6D11]" />
+                  <CalendarClock size={13} className="text-growise-green" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="text-[11px] font-medium text-[#18191A] truncate">{item.title}</div>
                   <div className="text-[10px] text-[#9A9B94] truncate">{item.nextDate}</div>
                 </div>
-                <div className={`text-xs font-semibold ${item.type === "income" ? "text-[#3B6D11]" : "text-[#A32D2D]"} shrink-0`}>
+                <div className={`text-xs font-semibold ${item.type === "income" ? "text-growise-green" : "text-[#A32D2D]"} shrink-0`}>
                   {item.type === "income" ? "+" : "−"}{money.format(item.amount)}
                 </div>
               </div>

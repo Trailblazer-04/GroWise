@@ -26,6 +26,7 @@ import {
 import { useFinanceWorkspace } from "../../hooks/useFinanceWorkspace";
 import { InsightsPanel } from "../intelligence/IntelligencePanel";
 import LandingPage from "../landing/LandingPage";
+import NotificationsPanel from "../notifications/NotificationsPanel";
 
 import { Brand } from "../ui/Brand";
 import { TransactionsPanel } from "../transactions/TransactionsPanel";
@@ -46,6 +47,7 @@ const routeByTab = {
   savings: "/savings",
   recurring: "/recurring",
   categories: "/categories",
+  notifications: "/notifications",
 };
 const userCacheKey = "growise.user.cache";
 
@@ -80,9 +82,10 @@ async function parseJsonResponse(res) {
 
 export default function GroWise({ initialTab = "dashboard" }) {
   const router = useRouter();
-  const [cachedUser] = useState(() => readUserCache());
-  const [user, setUser] = useState(cachedUser);
-  const [authLoading, setAuthLoading] = useState(() => !cachedUser);
+  
+  const [user, setUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  
   const [authSubmitting, setAuthSubmitting] = useState(false);
   const [authMode, setAuthMode] = useState("login");
   const [showAuth, setShowAuth] = useState(false);
@@ -90,10 +93,24 @@ export default function GroWise({ initialTab = "dashboard" }) {
   const [authMessage, setAuthMessage] = useState("");
   const [authForm, setAuthForm] = useState(initialAuthForm);
   const [activeTab, setActiveTab] = useState(initialTab);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try {
+      if (typeof window === "undefined") return false;
+      return sessionStorage.getItem("growise.sidebar.collapsed") === "1";
+    } catch {
+      return false;
+    }
+  });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [agentOpen, setAgentOpen] = useState(false);
-  const [darkMode, setDarkMode] = useState(false);
+  const [darkMode, setDarkMode] = useState(() => {
+    try {
+      if (typeof window === "undefined") return false;
+      return localStorage.getItem("growise.dark") === "1";
+    } catch {
+      return false;
+    }
+  });
   const [toasts, setToasts] = useState([]);
 
   const workspace = useFinanceWorkspace(user, notify);
@@ -107,6 +124,17 @@ export default function GroWise({ initialTab = "dashboard" }) {
     router.push(routeByTab[tabId] || "/dashboard");
   }
 
+  useEffect(() => {
+    if (activeTab === "notifications") {
+      const now = new Date().toISOString();
+      try {
+        sessionStorage.setItem(notificationsSeenKey, now);
+      } catch {}
+      setNotificationsSeenAt(now);
+      setNotificationsUnread(false);
+    }
+  }, [activeTab]);
+
   function notify(message, type = "success") {
     const id = crypto.randomUUID();
     setToasts((prev) => [...prev.slice(-3), { id, message, type }]);
@@ -117,6 +145,13 @@ export default function GroWise({ initialTab = "dashboard" }) {
 
   useEffect(() => {
     async function bootstrap() {
+      const cached = readUserCache();
+      if (cached) {
+        setUser(cached);
+        setAuthLoading(false);
+        workspace.loadFinance();
+      }
+
       const me = await fetch("/api/auth/me")
         .then((r) => r.json())
         .catch(() => ({ user: null }));
@@ -129,6 +164,7 @@ export default function GroWise({ initialTab = "dashboard" }) {
         clearUserCache();
         setUser(null);
       }
+      
       workspace.markDataLoaded();
       setAuthLoading(false);
     }
@@ -145,6 +181,59 @@ export default function GroWise({ initialTab = "dashboard" }) {
       document.body.style.overflow = "";
     };
   }, [mobileMenuOpen]);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem("growise.sidebar.collapsed", sidebarCollapsed ? "1" : "0");
+    } catch {}
+  }, [sidebarCollapsed]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("growise.dark", darkMode ? "1" : "0");
+    } catch {}
+    if (typeof document !== "undefined") {
+      if (darkMode) document.documentElement.classList.add("dark-theme");
+      else document.documentElement.classList.remove("dark-theme");
+    }
+  }, [darkMode]);
+
+  const notificationsSeenKey = "growise.notifications.seenAt";
+  const [notificationsSeenAt, setNotificationsSeenAt] = useState(() => {
+    try {
+      if (typeof window === "undefined") return "";
+      return sessionStorage.getItem(notificationsSeenKey) || "";
+    } catch {
+      return "";
+    }
+  });
+
+  const [notificationsUnread, setNotificationsUnread] = useState(false);
+
+  useEffect(() => {
+    try {
+      const soon = (workspace?.recurring || []).filter((item) => {
+        if (!item?.nextDate) return false;
+        const now = new Date();
+        const d = new Date(item.nextDate);
+        const days = Math.ceil((d - now) / (1000 * 60 * 60 * 24));
+        return days >= 0 && days <= 3;
+      });
+      if (!soon.length) {
+        setNotificationsUnread(false);
+        return;
+      }
+      if (!notificationsSeenAt) {
+        setNotificationsUnread(true);
+        return;
+      }
+      const seen = new Date(notificationsSeenAt);
+      const hasNew = soon.some(item => new Date(item.nextDate) > seen);
+      setNotificationsUnread(Boolean(hasNew));
+    } catch (e) {
+      setNotificationsUnread(false);
+    }
+  }, [workspace?.recurring, notificationsSeenAt]);
 
   function openAuth(mode) {
     setAuthMode(mode);
@@ -249,7 +338,7 @@ export default function GroWise({ initialTab = "dashboard" }) {
           className={`rounded-lg border px-4 py-3 text-sm font-semibold shadow-lg ${
             toast.type === "error"
               ? "border-[#f1b7b7] bg-[#fff4f4] text-[#A32D2D]"
-              : "border-[#C0DD97] bg-white text-[#3B6D11]"
+              : "border-[#C0DD97] bg-white text-growise-green"
           }`}
         >
           {toast.message}
@@ -282,13 +371,13 @@ export default function GroWise({ initialTab = "dashboard" }) {
   if (authLoading) {
     return (
       <main className="grid min-h-screen place-items-center bg-[#F7F8F4] text-[#18191A]">
-      <div className="w-1/2 h-1/2 flex items-center justify-center animate-pulse">
-        <img 
-          src='/full-logo.png'
-          alt="GroWise Logo Loading" 
-          className="max-h-full max-w-full" 
-        />
-      </div>
+        <div className="w-1/2 h-1/2 flex items-center justify-center animate-pulse">
+          <img 
+            src='/full-logo.png'
+            alt="GroWise Logo Loading" 
+            className="max-h-full max-w-full" 
+          />
+        </div>
         {toastLayer}
       </main>
     );
@@ -348,12 +437,15 @@ export default function GroWise({ initialTab = "dashboard" }) {
                 }}
                 className={`flex items-center gap-3 rounded-xl p-3 text-left text-sm transition-all ${
                   active
-                    ? "bg-[#EAF3DE] font-semibold text-[#3B6D11]"
-                    : "text-[#52534E] hover:bg-neutral-100"
+                    ? "bg-[#6a6b68] font-semibold text-growise-green"
+                    : "text-[#52534E] hover:bg-neutral-500"
                 }`}
               >
                 <Icon size={18} />
                 <span>{tab.label}</span>
+                {tab.id === "notifications" && notificationsUnread && (
+                  <span className="ml-2 inline-block h-2 w-2 rounded-full bg-[#E11D48]" aria-hidden />
+                )}
               </button>
             );
           })}
@@ -362,10 +454,10 @@ export default function GroWise({ initialTab = "dashboard" }) {
         <div className="border-t border-black/[0.08] p-3">
           <button
             onClick={logout}
-            className="flex w-full items-center gap-3 rounded-xl p-3 text-sm text-[#9A9B94] hover:text-red-600"
+            className="flex w-full items-center gap-3 rounded-xl p-3 text-sm text-[#848583] hover:text-red-600"
           >
             <LogOut size={18} />
-            <span>Logout</span>
+            <span className="font-medium">Logout</span>
           </button>
         </div>
       </aside>
@@ -404,12 +496,15 @@ export default function GroWise({ initialTab = "dashboard" }) {
                     sidebarCollapsed ? "justify-center" : "justify-start"
                   } ${
                     active
-                      ? "bg-[#EAF3DE] font-semibold text-[#3B6D11]"
-                      : "text-[#52534E] hover:bg-neutral-100"
+                      ? "bg-[#EAF3DE] font-semibold text-growise-green"
+                      : "text-[#8A9A5B] hover:bg-[#EAF3DE] font-medium"
                   }`}
                 >
                   <Icon size={18} />
                   {!sidebarCollapsed && <span>{tab.label}</span>}
+                  {tab.id === "notifications" && notificationsUnread && (
+                    <span className="ml-2 inline-block h-2 w-2 rounded-full bg-[#E11D48]" aria-hidden />
+                  )}
                 </button>
               );
             })}
@@ -544,12 +639,39 @@ export default function GroWise({ initialTab = "dashboard" }) {
                 exportPdf={workspace.exportPdf}
               />
             )}
-
+            {activeTab === "notifications" && (
+              <NotificationsPanel
+                recurring={workspace.recurring}
+                onMarkPaid={(id) => {
+                  const item = workspace.recurring.find(r => r.id === id);
+                  if (!item) return;
+                  const next = new Date(item.nextDate || new Date());
+                  next.setMonth(next.getMonth() + 1);
+                  workspace.updateRecurring(id, { nextDate: next.toISOString().slice(0,10) });
+                }}
+                onSnooze={(id) => {
+                  const item = workspace.recurring.find(r => r.id === id);
+                  if (!item) return;
+                  const next = new Date(item.nextDate || new Date());
+                  next.setDate(next.getDate() + 3);
+                  workspace.updateRecurring(id, { nextDate: next.toISOString().slice(0,10) });
+                }}
+                onClear={() => {
+                  const now = new Date().toISOString();
+                  try { sessionStorage.setItem(notificationsSeenKey, now); } catch {}
+                  setNotificationsSeenAt(now);
+                  setNotificationsUnread(false);
+                  notify("Notifications cleared.");
+                }}
+              />
+            )}
             {activeTab === "categories" && (
               <CategoriesPanel
                 form={workspace.categoryForm}
                 setForm={workspace.setCategoryForm}
                 addCategory={workspace.addCategory}
+                updateCategory={workspace.updateCategory}
+                deleteCategory={workspace.deleteCategory}
                 categories={workspace.categories}
               />
             )}
@@ -574,9 +696,3 @@ export default function GroWise({ initialTab = "dashboard" }) {
     </>
   );
 }
-
-
-
-
-
-

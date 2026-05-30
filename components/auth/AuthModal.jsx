@@ -25,11 +25,9 @@ export function AuthModal({ mode, setMode, form, setForm, message, showPassword,
         </button>
 
         <div className="flex items-center gap-2 mb-0.5">
-          <div className="w-7 h-7 rounded-lg bg-[#3B6D11] flex items-center justify-center">
-            <TrendingUp size={13} className="text-white" />
-          </div>
-          <span className="text-sm font-semibold text-[#18191A]">
-            Gro<span className="text-[#3B6D11]">Wise</span>
+          <img src="/logo.png" alt="logo" className="w-8 h-8" />
+          <span className="text-sm font-bold text-[#18191A]">
+            Gro<span className="text-growise-green">Wise</span>
           </span>
         </div>
 
@@ -48,7 +46,7 @@ export function AuthModal({ mode, setMode, form, setForm, message, showPassword,
                 value={form.name}
                 onChange={e => setForm({ ...form, name: e.target.value })}
                 placeholder="Your full name"
-                className="w-full text-xs p-[9px_12px] rounded-xl border border-black/15 bg-[#F7F8F4] text-[#18191A] outline-none transition-colors focus:border-[#3B6D11] focus:bg-white font-sans"
+                className="w-full text-xs p-[9px_12px] rounded-xl border border-black/15 bg-[#F7F8F4] text-[#18191A] outline-none transition-colors focus:border-growise-green focus:bg-white font-sans"
               />
             </label>
           )}
@@ -60,7 +58,7 @@ export function AuthModal({ mode, setMode, form, setForm, message, showPassword,
               value={form.email}
               onChange={e => setForm({ ...form, email: e.target.value })}
               placeholder="you@example.com"
-              className="w-full text-xs p-[9px_12px] rounded-xl border border-black/15 bg-[#F7F8F4] text-[#18191A] outline-none transition-colors focus:border-[#3B6D11] focus:bg-white font-sans"
+              className="w-full text-xs p-[9px_12px] rounded-xl border border-black/15 bg-[#F7F8F4] text-[#18191A] outline-none transition-colors focus:border-growise-green focus:bg-white font-sans"
             />
           </label>
 
@@ -73,7 +71,7 @@ export function AuthModal({ mode, setMode, form, setForm, message, showPassword,
                   value={form.password}
                   onChange={e => setForm({ ...form, password: e.target.value })}
                   placeholder="••••••••"
-                  className="w-full text-xs p-[9px_12px] pr-9 rounded-xl border border-black/15 bg-[#F7F8F4] text-[#18191A] outline-none transition-colors focus:border-[#3B6D11] focus:bg-white font-sans"
+                  className="w-full text-xs p-[9px_12px] pr-9 rounded-xl border border-black/15 bg-[#F7F8F4] text-[#18191A] outline-none transition-colors focus:border-growise-green focus:bg-white font-sans"
                 />
                 <button
                   type="button"
@@ -94,7 +92,7 @@ export function AuthModal({ mode, setMode, form, setForm, message, showPassword,
                   value={form.otp} 
                   onChange={e => setForm({ ...form, otp: e.target.value })} 
                   placeholder="6-digit code" 
-                  className="w-full text-xs p-[9px_12px] rounded-xl border border-black/15 bg-[#F7F8F4] text-[#18191A] outline-none transition-colors focus:border-[#3B6D11] focus:bg-white font-sans" 
+                  className="w-full text-xs p-[9px_12px] rounded-xl border border-black/15 bg-[#F7F8F4] text-[#18191A] outline-none transition-colors focus:border-growise-green focus:bg-white font-sans" 
                 />
               </label>
               <label className="text-[11px] font-medium text-[#52534E] flex flex-col gap-1.5">
@@ -104,7 +102,7 @@ export function AuthModal({ mode, setMode, form, setForm, message, showPassword,
                   value={form.newPassword} 
                   onChange={e => setForm({ ...form, newPassword: e.target.value })} 
                   placeholder="••••••••" 
-                  className="w-full text-xs p-[9px_12px] rounded-xl border border-black/15 bg-[#F7F8F4] text-[#18191A] outline-none transition-colors focus:border-[#3B6D11] focus:bg-white font-sans" 
+                  className="w-full text-xs p-[9px_12px] rounded-xl border border-black/15 bg-[#F7F8F4] text-[#18191A] outline-none transition-colors focus:border-growise-green focus:bg-white font-sans" 
                 />
               </label>
             </>
@@ -112,7 +110,7 @@ export function AuthModal({ mode, setMode, form, setForm, message, showPassword,
         </div>
 
         {message && (
-          <div className="text-xs text-[#3B6D11] bg-[#EAF3DE] border border-[#C0DD97] rounded-lg p-[8px_12px] mt-1">
+          <div className="text-xs text-growise-green bg-[#EAF3DE] border border-[#C0DD97] rounded-lg p-[8px_12px] mt-1">
             {message}
           </div>
         )}
@@ -120,7 +118,7 @@ export function AuthModal({ mode, setMode, form, setForm, message, showPassword,
         <button
           type="submit"
           disabled={loading}
-          className="w-full p-2.5 rounded-xl border-none bg-[#3B6D11] text-white text-xs font-medium cursor-pointer mt-1 hover:bg-[#2f570e] transition-colors focus:outline-none active:scale-[0.99] duration-100"
+          className="w-full p-2.5 rounded-xl border-none bg-growise-green text-white text-xs font-medium cursor-pointer mt-1 hover:bg-[#2f570e] transition-colors focus:outline-none active:scale-[0.99] duration-100"
         >
           {loading ? "Please wait..." : mode === "forgot" ? "Send OTP" : mode === "reset" ? "Update password" : title}
         </button>
@@ -135,7 +133,7 @@ export function AuthModal({ mode, setMode, form, setForm, message, showPassword,
                 onClick={() => setMode(m)}
                 className={`text-[11px] p-[2px_6px] rounded-md bg-transparent border-none cursor-pointer transition-all focus:outline-none font-sans ${
                   isActive 
-                    ? "font-semibold text-[#3B6D11] bg-[#EAF3DE]" 
+                    ? "font-semibold text-growise-green bg-[#EAF3DE]" 
                     : "font-normal text-[#9A9B94] hover:text-[#18191A]"
                 }`}
               >
