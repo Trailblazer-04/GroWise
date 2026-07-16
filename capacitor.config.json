@@ -1,0 +1,9 @@
+{
+  "appId": "com.growise.app",
+  "appName": "GroWise",
+  "webDir": "public",
+  "server": {
+    "url": "https://your-growise-domain.com",
+    "cleartext": false
+  }
+}
