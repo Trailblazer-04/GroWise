@@ -81,7 +81,7 @@ export function useFinanceWorkspace(user, notify = () => {}) {
 
   async function loadFinance() {
     const data = await fetch("/api/finance").then(r => r.json()).catch(() => null);
-    if (!data || data.error) {
+    if (data.error) {
       notify("Could not load finance data.", "error");
       return;
     }

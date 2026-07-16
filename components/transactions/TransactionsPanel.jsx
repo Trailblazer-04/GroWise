@@ -13,6 +13,123 @@ const labelClass = "grid gap-1 text-[11px] font-medium text-[#52534E]";
 
 const ITEMS_PER_PAGE = 6;
 
+function TransactionFormModal({
+  open,
+  onClose,
+  form,
+  setForm,
+  categories,
+  onSubmit,
+  onTypeSelection,
+}) {
+  if (!open) return null;
+
+  return (
+    <div className="fixed inset-0 z-[160] flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm">
+      <div className="max-h-[calc(100vh-2rem)] w-full max-w-lg overflow-y-auto rounded-2xl border border-black/10 bg-white shadow-2xl">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-black/5 bg-white px-5 py-4">
+          <h2 className="text-sm font-bold text-[#18191A]">Add transaction</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-black/10 bg-[#F7F8F4] text-[#52534E] transition hover:bg-[#EAF3DE] hover:text-growise-green"
+          >
+            <X size={15} />
+          </button>
+        </div>
+
+        <form onSubmit={onSubmit} className="grid gap-4 p-5">
+          <label className={labelClass}>
+            Title
+            <input
+              value={form.title}
+              onChange={e => setForm({ ...form, title: e.target.value })}
+              placeholder="e.g. Lunch, Salary"
+              className={inputClass}
+            />
+          </label>
+
+          <label className={labelClass}>
+            Amount
+            <input
+              value={form.amount}
+              onChange={e => setForm({ ...form, amount: e.target.value })}
+              placeholder="0.00"
+              type="number"
+              className={inputClass}
+            />
+          </label>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className={labelClass}>
+              Type
+              <select
+                value={form.type}
+                onChange={e => onTypeSelection(e.target.value)}
+                className={selectClass}
+              >
+                <option value="expense">Expense</option>
+                <option value="income">Income</option>
+              </select>
+            </label>
+
+            <label className={labelClass}>
+              Category
+              <select
+                value={form.category || ""}
+                onChange={e => setForm({ ...form, category: e.target.value })}
+                className={selectClass}
+              >
+                <option value="" disabled>Select category</option>
+                {categories.filter(c => c.type === form.type).map(c => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <label className={labelClass}>
+            Date
+            <input
+              value={form.date}
+              onChange={e => setForm({ ...form, date: e.target.value })}
+              type="date"
+              className={inputClass}
+            />
+          </label>
+
+          <label className={labelClass}>
+            <div>Note <span className="font-normal text-[#9A9B94]">(optional)</span></div>
+            <textarea
+              value={form.note}
+              onChange={e => setForm({ ...form, note: e.target.value })}
+              placeholder="Any extra details..."
+              rows={2}
+              className={`${inputClass} min-h-[76px] resize-y`}
+            />
+          </label>
+
+          <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-black/10 bg-[#F7F8F4] px-4 text-[13px] font-semibold text-[#52534E] transition hover:bg-[#EAF3DE]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-growise-green px-4 text-[13px] font-semibold text-white transition-all hover:bg-[#325c0e] active:scale-[0.99]"
+            >
+              <Plus size={15} /> Add transaction
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 function EditRow({ item, categories, onSave, onCancel }) {
   const [draft, setDraft] = useState({ ...item });
   
@@ -94,6 +211,7 @@ export function TransactionsPanel({
   const [currentPage, setCurrentPage] = useState(1);
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
+  const [showAddForm, setShowAddForm] = useState(false);
 
   const handleTypeSelection = (newType) => {
     setForm(prev => ({ ...prev, type: newType, category: "" }));
@@ -102,6 +220,9 @@ export function TransactionsPanel({
   const handleSubmit = (e) => {
     e.preventDefault();
     addTransaction(e);
+    if (form.title && form.amount && form.category) {
+      setShowAddForm(false);
+    }
   };
 
   const uniqueMonths = useMemo(() => {
@@ -120,12 +241,23 @@ export function TransactionsPanel({
         const matchesType = typeFilter === "all" || item.type === typeFilter;
         const matchesMonth = selectedMonth === "all" || (item.date && item.date.startsWith(selectedMonth));
         const matchesCategory = selectedCategory === "all" || item.category === selectedCategory;
-        return matchesType && matchesMonth && matchesCategory;
+        const matchesFromDate = !fromDate || (item.date && item.date >= fromDate);
+        const matchesToDate = !toDate || (item.date && item.date <= toDate);
+        return matchesType && matchesMonth && matchesCategory && matchesFromDate && matchesToDate;
       })
       .sort((a, b) => {
         return new Date(b.date || 0) - new Date(a.date || 0);
       });
-  }, [filteredTransactions, typeFilter, selectedMonth, selectedCategory]);
+  }, [filteredTransactions, typeFilter, selectedMonth, selectedCategory, fromDate, toDate]);
+
+  const monthTotals = useMemo(() => {
+    return fullyFilteredTransactions.reduce((totals, item) => {
+      if (!item.date) return totals;
+      const monthKey = item.date.slice(0, 7);
+      totals[monthKey] = (totals[monthKey] || 0) + (Number(item.amount) || 0);
+      return totals;
+    }, {});
+  }, [fullyFilteredTransactions]);
 
   const totalPages = Math.ceil(fullyFilteredTransactions.length / ITEMS_PER_PAGE) || 1;
   
@@ -144,21 +276,15 @@ export function TransactionsPanel({
       
       const dateObj = new Date(item.date);
       const monthLabel = dateObj.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+      const monthKey = item.date.slice(0, 7);
 
       if (monthLabel !== currentMonthStr) {
         currentMonthStr = monthLabel;
-        currentGroup = { monthLabel, items: [], monthlyExpenses: 0, monthlyIncome: 0 };
+        currentGroup = { monthKey, monthLabel, items: [] };
         groups.push(currentGroup);
       }
       
       currentGroup.items.push(item);
-      
-      const amt = Number(item.amount) || 0;
-      if (item.type === "expense") {
-        currentGroup.monthlyExpenses += amt;
-      } else if (item.type === "income") {
-        currentGroup.monthlyIncome += amt;
-      }
     });
 
     return groups;
@@ -171,9 +297,18 @@ export function TransactionsPanel({
 
   return (
     <div className="min-h-screen bg-[#F7F8F4] p-4 font-sans text-[#18191A] sm:p-6 lg:p-7">
-      <div className="grid items-start gap-6 md:grid-cols-[340px_minmax(0,1fr)]">
+      <TransactionFormModal
+        open={showAddForm}
+        onClose={() => setShowAddForm(false)}
+        form={form}
+        setForm={setForm}
+        categories={categories}
+        onSubmit={handleSubmit}
+        onTypeSelection={handleTypeSelection}
+      />
+      <div className="grid items-start gap-6">
 
-        <div className="rounded-2xl border border-black/5 bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+        <div className="hidden rounded-2xl border border-black/5 bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
           <h2 className="mb-4 text-sm font-bold text-[#18191A]">Add transaction</h2>
           <form onSubmit={handleSubmit} className="grid gap-4">
             
@@ -269,6 +404,13 @@ export function TransactionsPanel({
               >
                 <Download size={13} /> Export PDF
               </button>
+              <button
+                type="button"
+                onClick={() => setShowAddForm(true)}
+                className="inline-flex min-h-9 items-center gap-2 rounded-full bg-growise-green px-3 text-xs font-bold text-white transition hover:bg-[#325c0e] w-full justify-center sm:w-auto"
+              >
+                <Plus size={13} /> Add
+              </button>
               <div className="flex items-center gap-2 rounded-full border border-black/10 bg-[#F7F8F4] px-3.5 py-1.5 focus-within:border-growise-green/40 transition w-full sm:w-auto">
                 <Search size={14} className="text-[#9A9B94]" />
                 <input 
@@ -346,7 +488,7 @@ export function TransactionsPanel({
                 <input
                   type="date"
                   value={fromDate}
-                  onChange={(e) => setFromDate(e.target.value)}
+                  onChange={(e) => { setFromDate(e.target.value); setCurrentPage(1); }}
                   className={`${inputClass} !min-h-[34px] !py-1 text-xs w-full sm:w-32 text-[#52534E]`}
                 />
               </div>
@@ -356,7 +498,7 @@ export function TransactionsPanel({
                 <input
                   type="date"
                   value={toDate}
-                  onChange={(e) => setToDate(e.target.value)}
+                  onChange={(e) => { setToDate(e.target.value); setCurrentPage(1); }}
                   className={`${inputClass} !min-h-[34px] !py-1 text-xs w-full sm:w-32 text-[#52534E]`}
                 />
               </div>
@@ -366,17 +508,15 @@ export function TransactionsPanel({
           <div className="flex-1 overflow-y-auto max-h-[500px]">
             {groupedTransactions.length ? (
               groupedTransactions.map(group => {
-                const balanceDiff = group.monthlyIncome - group.monthlyExpenses;
-                const isNetPositive = balanceDiff > 0;
-                const displayTotal = isNetPositive ? balanceDiff : group.monthlyExpenses - group.monthlyIncome;
+                const displayTotal = monthTotals[group.monthKey] || 0;
 
                 return (
                   <div key={group.monthLabel} className="relative">
                     
                     <div className="sticky top-0 z-10 bg-[#F7F8F4] px-4 py-2 border-b border-t border-black/5 text-[11px] font-bold uppercase tracking-wider text-[#52534E] flex items-center justify-between">
                       <span>{group.monthLabel}</span>
-                      <span className={`font-mono text-[11px] ${isNetPositive ? "text-[#5ba91a]" : "text-[#52534E]"}`}>
-                        {isNetPositive ? "+" : ""}{money.format(displayTotal)}
+                      <span className="font-mono text-[11px] text-[#52534E]">
+                        {money.format(displayTotal)}
                       </span>
                     </div>
 
@@ -480,4 +620,3 @@ export function TransactionsPanel({
     </div>
   );
 }
-
