@@ -254,7 +254,8 @@ export function TransactionsPanel({
     return fullyFilteredTransactions.reduce((totals, item) => {
       if (!item.date) return totals;
       const monthKey = item.date.slice(0, 7);
-      totals[monthKey] = (totals[monthKey] || 0) + (Number(item.amount) || 0);
+      const amount = Number(item.amount) || 0;
+      totals[monthKey] = (totals[monthKey] || 0) + (item.type === "income" ? amount : -amount);
       return totals;
     }, {});
   }, [fullyFilteredTransactions]);
@@ -509,14 +510,15 @@ export function TransactionsPanel({
             {groupedTransactions.length ? (
               groupedTransactions.map(group => {
                 const displayTotal = monthTotals[group.monthKey] || 0;
+                const isPositive = displayTotal > 0;
 
                 return (
                   <div key={group.monthLabel} className="relative">
                     
                     <div className="sticky top-0 z-10 bg-[#F7F8F4] px-4 py-2 border-b border-t border-black/5 text-[11px] font-bold uppercase tracking-wider text-[#52534E] flex items-center justify-between">
                       <span>{group.monthLabel}</span>
-                      <span className="font-mono text-[11px] text-[#52534E]">
-                        {money.format(displayTotal)}
+                      <span className={`font-mono text-[11px] ${isPositive ? "text-[#5ba91a]" : "text-[#52534E]"}`}>
+                        {isPositive ? "+" : ""}{money.format(displayTotal)}
                       </span>
                     </div>
 
