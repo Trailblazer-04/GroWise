@@ -3,7 +3,7 @@
   "appName": "GroWise",
   "webDir": "public",
   "server": {
-    "url": "https://your-growise-domain.com",
+    "url": "https://gro-wise.vercel.app",
     "cleartext": false
   }
 }
