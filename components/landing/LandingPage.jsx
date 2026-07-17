@@ -2,8 +2,11 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import {
   ArrowRight, Sparkles, Bot, BarChart3, WalletCards,
   Target, TrendingUp, Zap, ChevronRight, Search, Send,
-  Receipt, PiggyBank, RefreshCw, Menu, X, Moon, Sun
+  Receipt, PiggyBank, RefreshCw, Menu, X, Moon, Sun,
+  Download
 } from "lucide-react";
+
+const APK_DOWNLOAD_URL = process.env.NEXT_PUBLIC_APK_URL || "/app-release.apk";
 
 const SLIDES = [
   { id: "dashboard",    navLabel: "Dashboard",    navIcon: BarChart3,       label: "Dashboard" },
@@ -428,6 +431,7 @@ export default function LandingPage({ onLogin, onRegister, showAuthModal }) {
     if (typeof window === "undefined") return false;
     return window.localStorage.getItem("growise.dark") === "1";
   });
+  const [isAndroidBrowser, setIsAndroidBrowser] = useState(false);
   const timerRef = useRef(null);
 
   const startTimer = useCallback(() => {
@@ -444,6 +448,10 @@ export default function LandingPage({ onLogin, onRegister, showAuthModal }) {
     if (typeof document !== "undefined") {
       if (savedDark) document.documentElement.classList.add("dark-theme");
       else document.documentElement.classList.remove("dark-theme");
+    }
+    if (typeof navigator !== "undefined") {
+      const ua = navigator.userAgent || navigator.vendor || "";
+      setIsAndroidBrowser(/android/i.test(ua));
     }
     startTimer();
     return () => clearInterval(timerRef.current);
@@ -501,6 +509,20 @@ export default function LandingPage({ onLogin, onRegister, showAuthModal }) {
             <a href="#features" className="flex items-center justify-center text-sm font-medium h-12 px-6 rounded-full border border-black/12 w-full sm:w-auto color-[#18191A] no-underline bg-white hover:bg-neutral-50 transition">
               View features
             </a>
+            <a href={APK_DOWNLOAD_URL} download target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 text-sm font-medium h-12 px-6 rounded-full border-none w-full sm:w-auto bg-[#18191A] text-white hover:bg-[#0f1416] transition">
+              <Download size={15} /> {isAndroidBrowser ? "Install on Android" : "Download APK"}
+            </a>
+          </div>
+          <div className="text-sm text-[#52534E] max-w-[520px] mx-auto lg:mx-0">
+            {isAndroidBrowser ? (
+              <span>
+                Tap the button to download and install the APK directly on your Android device.
+              </span>
+            ) : (
+              <span>
+                If you are on Android, open this page on your phone and tap the button to install the app.
+              </span>
+            )}
           </div>
         </div>
 

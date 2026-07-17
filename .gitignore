@@ -46,3 +46,7 @@ Thumbs.db
 
 # Local artifacts
 *.local
+
+# Android release signing secrets
+android/keystore.properties
+android/release.keystore
