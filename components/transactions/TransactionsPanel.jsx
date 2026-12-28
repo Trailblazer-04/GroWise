@@ -273,18 +273,24 @@ export function TransactionsPanel({
     let currentGroup = null;
 
     paginatedTransactions.forEach(item => {
-      if (!item.date) return;
-      
-      const dateObj = new Date(item.date);
-      const monthLabel = dateObj.toLocaleDateString("en-US", { month: "long", year: "numeric" });
-      const monthKey = item.date.slice(0, 7);
+      let monthLabel = "No date";
+      let monthKey = "no-date";
+
+      if (item.date) {
+        const [year, month] = item.date.split("-");
+        const dateObj = new Date(Number(year), Number(month) - 1, 1);
+        if (!Number.isNaN(dateObj.valueOf())) {
+          monthLabel = dateObj.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+          monthKey = item.date.slice(0, 7);
+        }
+      }
 
       if (monthLabel !== currentMonthStr) {
         currentMonthStr = monthLabel;
         currentGroup = { monthKey, monthLabel, items: [] };
         groups.push(currentGroup);
       }
-      
+
       currentGroup.items.push(item);
     });
 

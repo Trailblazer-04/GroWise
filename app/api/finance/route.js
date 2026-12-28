@@ -36,7 +36,24 @@ export async function PUT(request) {
   const user = await getCurrentUser();
   if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
-  const body = await request.json();
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "Invalid JSON payload." }, { status: 400 });
+  }
+
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return Response.json({ error: "Payload must be an object." }, { status: 400 });
+  }
+
+  const keys = ["categories", "transactions", "budgets", "savings", "recurring"];
+  for (const key of keys) {
+    if (body[key] !== undefined && !Array.isArray(body[key])) {
+      return Response.json({ error: `Field '${key}' must be an array.` }, { status: 400 });
+    }
+  }
+
   const db = await getDb();
 
   await db.collection("financeData").updateOne(

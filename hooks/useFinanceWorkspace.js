@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { defaultAgentLog, money, today } from "../constants/finance";
 import { amountFrom, categoryName, exportFinancePdf, findCategory, slug } from "../lib/finance/utils";
 
@@ -41,6 +41,7 @@ export function useFinanceWorkspace(user, notify = () => {}) {
   const [pendingAction, setPendingAction] = useState(null);
   const [intelligence, setIntelligence] = useState(null);
   const [intelligenceLoading, setIntelligenceLoading] = useState(false);
+  const skipNextSaveRef = useRef(false);
 
   const [transactionForm, setTransactionForm] = useState(
     { title: "", amount: "", type: "expense", category: "", date: today, note: "" }
@@ -60,13 +61,24 @@ export function useFinanceWorkspace(user, notify = () => {}) {
 
   useEffect(() => {
     if (!user || !dataLoaded) return;
-    const t = setTimeout(() => {
-      fetch("/api/finance", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ transactions, categories, budgets, savings, recurring }),
-      }).catch(() => {});
+    if (skipNextSaveRef.current) {
+      skipNextSaveRef.current = false;
+      return;
+    }
+    const t = setTimeout(async () => {
       writeFinanceCache({ transactions, categories, budgets, savings, recurring });
+      try {
+        const res = await fetch("/api/finance", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ transactions, categories, budgets, savings, recurring }),
+        });
+        if (!res.ok) {
+          notify("Could not sync changes to the server.", "error");
+        }
+      } catch {
+        notify("Network error while syncing changes.", "error");
+      }
     }, 500);
     return () => clearTimeout(t);
   }, [transactions, categories, budgets, savings, recurring, user, dataLoaded]);
@@ -81,10 +93,11 @@ export function useFinanceWorkspace(user, notify = () => {}) {
 
   async function loadFinance() {
     const data = await fetch("/api/finance").then(r => r.json()).catch(() => null);
-    if (data.error) {
+    if (!data || data.error) {
       notify("Could not load finance data.", "error");
       return;
     }
+    skipNextSaveRef.current = true;
     setTransactions(safe(data.transactions));
     setCategories  (safe(data.categories));
     setBudgets     (safe(data.budgets));
@@ -158,13 +171,17 @@ export function useFinanceWorkspace(user, notify = () => {}) {
     return Object.values(buckets).sort((a, b) => a.date.localeCompare(b.date));
   }, [transactions]);
 
-  const budgetRows = useMemo(() => safe(budgets).map(b => {
-    const spent = safe(transactions)
-      .filter(t => t.type === "expense" && t.category === b.category)
-      .reduce((s, t) => s + Number(t.amount), 0);
-    return { ...b, name: categoryName(categories, b.category), spent,
-      percent: Math.min(100, Math.round((spent / b.limit) * 100)) };
-  }), [budgets, categories, transactions]);
+  const budgetRows = useMemo(() => {
+    const currentMonth = today.slice(0, 7);
+    return safe(budgets).map(b => {
+      const spent = safe(transactions)
+        .filter(t => t.type === "expense" && t.category === b.category && t.date?.startsWith(currentMonth))
+        .reduce((s, t) => s + Number(t.amount), 0);
+      const limit = Number(b.limit) || 0;
+      const percent = limit > 0 ? Math.min(100, Math.round((spent / limit) * 100)) : 0;
+      return { ...b, name: categoryName(categories, b.category), spent, percent };
+    });
+  }, [budgets, categories, transactions]);
 
   const topTransactions = useMemo(() =>
     [...safe(transactions)].sort((a, b) => Number(b.amount) - Number(a.amount)).slice(0, 5),
@@ -386,7 +403,8 @@ export function useFinanceWorkspace(user, notify = () => {}) {
     }
     if (lower.includes("saving") || lower.includes("goal")) {
       const title = text.match(/(?:for|called|goal)\s+([a-zA-Z ]+)/i)?.[1]?.trim() || "New savings goal";
-      const g = { id: crypto.randomUUID(), title, target: amount || 50000, saved: 0, deadline: "2026-12-31" };
+      const endOfYear = `${new Date().getFullYear()}-12-31`;
+      const g = { id: crypto.randomUUID(), title, target: amount || 50000, saved: 0, deadline: endOfYear };
       setSavings(prev => [g, ...safe(prev)]);
       notify("Savings goal created by agent.");
       return `Done. Added "${g.title}" with target ${money.format(g.target)}.`;
@@ -394,9 +412,12 @@ export function useFinanceWorkspace(user, notify = () => {}) {
     if (lower.includes("recurring") || lower.includes("monthly") || lower.includes("subscription")) {
       const type = /(income|salary|retainer)/i.test(text) ? "income" : "expense";
       const category = findCategory(categories, text, type);
+      const nextMonth = new Date();
+      nextMonth.setMonth(nextMonth.getMonth() + 1, 1);
+      const nextDate = nextMonth.toISOString().slice(0, 10);
       const r = { id: crypto.randomUUID(),
         title: text.replace(/\d+/g,"").replace(/recurring|monthly|subscription|add|expense|income/gi,"").trim() || "Recurring item",
-        amount: amount || 1000, type, category, cadence: "Monthly", nextDate: "2026-06-01" };
+        amount: amount || 1000, type, category, cadence: "Monthly", nextDate };
       setRecurring(prev => [r, ...safe(prev)]);
       notify("Recurring item created by agent.");
       return `Done. Added ${r.title} as monthly ${type} for ${money.format(r.amount)}.`;
@@ -406,10 +427,19 @@ export function useFinanceWorkspace(user, notify = () => {}) {
       if (/transaction|expense|income|transaction\b/.test(lower)) {
         const missing = [];
         if (!amount) missing.push("amount");
-        const category = findCategory(categories, text, /income/.test(lower) ? "income" : "expense");
+        const type = /income/.test(lower) ? "income" : "expense";
+        const category = findCategory(categories, text, type);
         if (!category) missing.push("category");
-        const draft = { type: /income/.test(lower) ? "income" : "expense" };
+        const draft = { type };
         if (missing.length === 0) {
+          const title = text
+            .replace(/\d+/g, "")
+            .replace(/\b(create|add|i want to|a|an|transaction|expense|income|rs|inr|rupees)\b/gi, "")
+            .trim() || `${categoryName(categories, category)} ${type}`;
+          const t = { id: crypto.randomUUID(), title, amount, type, category, date: today, note: "Added by AI agent" };
+          setTransactions(prev => [t, ...safe(prev)]);
+          notify("Transaction created by agent.");
+          return `Done. Added ${t.title} as ${type} for ${money.format(amount)}.`;
         } else {
           setPendingAction({ type: "transaction", missing, draft: { ...draft, amount, category } });
           return "Sure — what amount and category should I use for this transaction?";

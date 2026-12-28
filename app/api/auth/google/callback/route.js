@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { getDb } from "../../../../../lib/db";
 import { setSessionCookie } from "../../../../../lib/auth";
 
@@ -5,7 +6,12 @@ export async function GET(request) {
   const appUrl = process.env.APP_URL || "http://localhost:3001";
   const { searchParams } = new URL(request.url);
   const code = searchParams.get("code");
-  if (!code) {
+  const state = searchParams.get("state");
+  const cookieStore = await cookies();
+  const expectedState = cookieStore.get("eg_oauth_state")?.value;
+  cookieStore.delete("eg_oauth_state");
+
+  if (!code || !state || !expectedState || state !== expectedState) {
     return Response.redirect(`${appUrl}/?auth=google-error`);
   }
 
@@ -29,8 +35,11 @@ export async function GET(request) {
     headers: { Authorization: `Bearer ${tokenData.access_token}` }
   });
   const profile = await profileResponse.json();
-  const db = await getDb();
   const email = profile.email?.toLowerCase();
+  if (!email || profile.verified_email === false) {
+    return Response.redirect(`${appUrl}/?auth=google-error`);
+  }
+  const db = await getDb();
 
   let user = await db.collection("users").findOne({ email });
   if (!user) {

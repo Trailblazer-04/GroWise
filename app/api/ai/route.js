@@ -1,8 +1,15 @@
+import { getCurrentUser } from "../../../lib/auth";
+
 export async function POST(request) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const { question, summary } = await request.json();
 
-  if (!question || typeof question !== "string") {
-    return Response.json({ error: "Question is required." }, { status: 400 });
+  if (!question || typeof question !== "string" || question.trim().length > 1000) {
+    return Response.json({ error: "A valid question (max 1000 chars) is required." }, { status: 400 });
   }
 
   const isFinanceQuestion = (text) => {

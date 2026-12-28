@@ -150,9 +150,10 @@ function buildAnomalies({ transactions, categories, budgets }) {
     }
   });
 
+  const currentMonth = new Date().toISOString().slice(0, 7);
   safeArray(budgets).forEach((budget) => {
     const spent = expenses
-      .filter((item) => item.category === budget.category)
+      .filter((item) => item.category === budget.category && item.date?.startsWith(currentMonth))
       .reduce((sum, item) => sum + item.amount, 0);
     const limit = Number(budget.limit || 0);
     if (limit > 0 && spent / limit >= 0.9) {

@@ -124,17 +124,6 @@ export default function GroWise({ initialTab = "dashboard" }) {
     router.push(routeByTab[tabId] || "/dashboard");
   }
 
-  useEffect(() => {
-    if (activeTab === "notifications") {
-      const now = new Date().toISOString();
-      try {
-        sessionStorage.setItem(notificationsSeenKey, now);
-      } catch {}
-      setNotificationsSeenAt(now);
-      setNotificationsUnread(false);
-    }
-  }, [activeTab]);
-
   function notify(message, type = "success") {
     const id = crypto.randomUUID();
     setToasts((prev) => [...prev.slice(-3), { id, message, type }]);
@@ -159,7 +148,9 @@ export default function GroWise({ initialTab = "dashboard" }) {
       if (me.user) {
         setUser(me.user);
         writeUserCache(me.user);
-        workspace.loadFinance();
+        if (!cached || cached.id !== me.user.id) {
+          workspace.loadFinance();
+        }
       } else {
         clearUserCache();
         setUser(null);
@@ -198,8 +189,8 @@ export default function GroWise({ initialTab = "dashboard" }) {
     }
   }, [darkMode]);
 
-  const notificationsSeenKey = "growise.notifications.seenAt";
-  const [notificationsSeenAt, setNotificationsSeenAt] = useState(() => {
+  const notificationsSeenKey = "growise.notifications.seenSig";
+  const [notificationsSeenSig, setNotificationsSeenSig] = useState(() => {
     try {
       if (typeof window === "undefined") return "";
       return sessionStorage.getItem(notificationsSeenKey) || "";
@@ -208,32 +199,43 @@ export default function GroWise({ initialTab = "dashboard" }) {
     }
   });
 
+  const currentSoonSignature = (() => {
+    try {
+      const now = new Date();
+      return (workspace?.recurring || [])
+        .filter((item) => {
+          if (!item?.nextDate) return false;
+          const d = new Date(item.nextDate);
+          const days = Math.ceil((d - now) / (1000 * 60 * 60 * 24));
+          return days >= 0 && days <= 3;
+        })
+        .map((item) => `${item.id}:${item.nextDate}`)
+        .sort()
+        .join("|");
+    } catch {
+      return "";
+    }
+  })();
+
   const [notificationsUnread, setNotificationsUnread] = useState(false);
 
   useEffect(() => {
-    try {
-      const soon = (workspace?.recurring || []).filter((item) => {
-        if (!item?.nextDate) return false;
-        const now = new Date();
-        const d = new Date(item.nextDate);
-        const days = Math.ceil((d - now) / (1000 * 60 * 60 * 24));
-        return days >= 0 && days <= 3;
-      });
-      if (!soon.length) {
-        setNotificationsUnread(false);
-        return;
-      }
-      if (!notificationsSeenAt) {
-        setNotificationsUnread(true);
-        return;
-      }
-      const seen = new Date(notificationsSeenAt);
-      const hasNew = soon.some(item => new Date(item.nextDate) > seen);
-      setNotificationsUnread(Boolean(hasNew));
-    } catch (e) {
+    if (activeTab === "notifications") {
+      try {
+        sessionStorage.setItem(notificationsSeenKey, currentSoonSignature);
+      } catch {}
+      setNotificationsSeenSig(currentSoonSignature);
       setNotificationsUnread(false);
     }
-  }, [workspace?.recurring, notificationsSeenAt]);
+  }, [activeTab, currentSoonSignature]);
+
+  useEffect(() => {
+    if (!currentSoonSignature) {
+      setNotificationsUnread(false);
+      return;
+    }
+    setNotificationsUnread(currentSoonSignature !== notificationsSeenSig);
+  }, [currentSoonSignature, notificationsSeenSig]);
 
   function openAuth(mode) {
     setAuthMode(mode);

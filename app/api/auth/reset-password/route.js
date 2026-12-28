@@ -7,8 +7,11 @@ export async function POST(request) {
     if (!email || !otp || !password) {
       return Response.json({ error: "Email, OTP, and new password are required." }, { status: 400 });
     }
+    if (String(password).length < 6) {
+      return Response.json({ error: "Password must be at least 6 characters long." }, { status: 400 });
+    }
 
-    const normalizedEmail = email.toLowerCase();
+    const normalizedEmail = String(email).trim().toLowerCase();
     const db = await getDb();
     const record = await db.collection("passwordOtps").findOne({
       email: normalizedEmail,
@@ -16,7 +19,18 @@ export async function POST(request) {
       expiresAt: { $gt: new Date() }
     }, { sort: { createdAt: -1 } });
 
-    if (!record || !(await bcrypt.compare(otp, record.otpHash))) {
+    if (!record) {
+      return Response.json({ error: "Invalid or expired OTP." }, { status: 400 });
+    }
+
+    if ((record.attempts || 0) >= 5) {
+      await db.collection("passwordOtps").updateOne({ _id: record._id }, { $set: { used: true } });
+      return Response.json({ error: "Too many failed attempts. Request a new OTP." }, { status: 429 });
+    }
+
+    const isMatch = await bcrypt.compare(String(otp).trim(), record.otpHash);
+    if (!isMatch) {
+      await db.collection("passwordOtps").updateOne({ _id: record._id }, { $inc: { attempts: 1 } });
       return Response.json({ error: "Invalid or expired OTP." }, { status: 400 });
     }
 
